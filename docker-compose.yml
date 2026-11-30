@@ -1,0 +1,50 @@
+services:
+  axonserver:
+    image: docker.axoniq.io/axoniq/axonserver:latest-jdk-17
+    container_name: axonserver
+    environment:
+      - AXONIQ_AXONSERVER_STANDALONE=true
+      - AXONIQ_AXONSERVER_DEVMODE_ENABLED=true
+      - AXONIQ_AXONSERVER_HOSTNAME=localhost
+    ports:
+      - "8024:8024"
+      - "8124:8124"
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+
+  mysql:
+    image: mysql:8.4
+    container_name: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      retries: 10
+
+  inventory-service:
+    build: ./inventory-service
+    container_name: inventory-service
+    profiles: ["apps"]
+    depends_on:
+      axonserver:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      AXON_SERVER: axonserver:8124
+    ports:
+      - "8082:8082"
+    restart: on-failure
+
+volumes:
+  axon-data:
+  axon-events:
+  mysql-data:
