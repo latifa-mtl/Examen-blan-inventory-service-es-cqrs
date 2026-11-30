@@ -27,22 +27,7 @@ services:
       interval: 10s
       retries: 10
 
-  inventory-service:
-    build: ./inventory-service
-    container_name: inventory-service
-    profiles: ["apps"]
-    depends_on:
-      axonserver:
-        condition: service_started
-      mysql:
-        condition: service_healthy
-    environment:
-      MYSQL_HOST: mysql
-      MYSQL_PORT: 3306
-      AXON_SERVER: axonserver:8124
-    ports:
-      - "8082:8082"
-    restart: on-failure
+
 
 volumes:
   axon-data:
